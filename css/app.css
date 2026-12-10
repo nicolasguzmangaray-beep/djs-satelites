@@ -179,6 +179,7 @@ select:focus, input:focus, textarea:focus { border-color: var(--azul); outline: 
 /* ---------- Mapa ---------- */
 .mapa-wrap { border-radius: var(--radio); overflow: hidden; box-shadow: var(--sombra); background: #E4E7EC; }
 .mapa { height: min(62dvh, 560px); }
+.mapa .leaflet-tile-pane { filter: grayscale(.85) contrast(.9) brightness(1.04); }
 .mapa__error { padding: 24px; color: var(--suave); }
 .mpin { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font: 700 15px/1 'Archivo', sans-serif; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(19,37,74,.35); }
 .mpin--activo { background: var(--azul); color: #fff; }

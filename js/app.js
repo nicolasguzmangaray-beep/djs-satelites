@@ -394,8 +394,8 @@ async function pintarMapa() {
   if (!document.body.contains(el)) return;
   const L = window.L;
   mapa = L.map(el, { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView([BODEGA.lat, BODEGA.lng], 12);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    maxZoom: 18, attribution: '&copy; OpenStreetMap &copy; CARTO'
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(mapa);
   const pin = (cls, txt) => L.divIcon({ className: '', html: `<span class="mpin ${cls}">${txt}</span>`, iconSize: [40, 40], iconAnchor: [20, 20] });
   const lineas = [];
