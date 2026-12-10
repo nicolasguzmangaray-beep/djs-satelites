@@ -1,6 +1,6 @@
 // Guarda los archivos de la app para que abra rápido y funcione con mala señal.
-const CACHE = 'djs-satelites-v1';
-const ARCHIVOS = ['./', './index.html', './css/app.css', './js/app.js', './js/data.js', './icons/icon.svg', './manifest.webmanifest', './vendor/qrcode.js', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css'];
+const CACHE = 'djs-satelites-v3';
+const ARCHIVOS = ['./', './index.html', './css/app.css?v=3', './js/app.js?v=3', './js/data.js', './icons/icon.svg', './manifest.webmanifest', './vendor/qrcode.js', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
