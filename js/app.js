@@ -68,7 +68,7 @@ function tira(c, opts = {}) {
 }
 
 const LEYENDA = `<ul class="leyenda" aria-label="Qué significa cada color">
-  ${['bodega', 'satelite', 'tintoreria', 'terminado'].map(e => `<li><span class="punto punto--${e}"></span>${ETAPAS[e].corto}</li>`).join('')}
+  ${['bodega', 'satelite', 'armado', 'tintoreria', 'terminado'].map(e => `<li><span class="punto punto--${e}"></span>${ETAPAS[e].corto}</li>`).join('')}
 </ul>`;
 
 /* ---------- Vistas ---------- */
@@ -147,7 +147,7 @@ function filaTalla(c, R, t) {
   let detalle = ETAPAS[x.etapa].label, acciones = '';
   if (x.etapa === 'bodega') {
     detalle = `${c.porTalla} piezas cortadas, esperando satélite`;
-    acciones = `<button class="btn btn--primario btn--chico" data-accion="enviar" data-c="${c.id}" data-t="${esc(t)}">Enviar a satélite</button>`;
+    acciones = `<button class="btn btn--quieto btn--chico" data-accion="enviar" data-c="${c.id}" data-t="${esc(t)}">Enviar a satélite</button>`;
   } else if (x.etapa === 'satelite') {
     const falta = x.enviadas - x.entregadas;
     detalle = `${esc(s?.nombre)} · ${esc(s?.barrio)} · ${x.recibido ? 'confirmó recibido' : '<span class="pendiente">sin confirmar recibido</span>'} · entregó ${x.entregadas} de ${x.enviadas}`;
@@ -179,13 +179,13 @@ function vistaNuevo() {
       <select name="ref" required>${REFERENCIAS.map(r => `<option value="${r.id}">${esc(r.nombre)} · ${esc(r.tipo)}</option>`).join('')}</select>
     </label>
     <label class="campo"><span>Color</span><select name="color" id="sel-color"></select></label>
-    <label class="campo"><span>Piezas por talla</span>
+    <div class="campo"><label for="por-talla"><span>Piezas por talla</span></label>
       <div class="contador contador--form">
         <button type="button" class="contador__btn" data-paso="-1" aria-label="Una menos">${icon('menos', 24)}</button>
-        <input name="porTalla" type="number" inputmode="numeric" min="1" max="999" value="57" required>
+        <input id="por-talla" name="porTalla" type="number" inputmode="numeric" min="1" max="999" value="57" required>
         <button type="button" class="contador__btn" data-paso="1" aria-label="Una más">${icon('mas', 24)}</button>
       </div>
-    </label>
+    </div>
     <fieldset class="campo"><legend>Tallas que se cortaron</legend><div class="chips" id="chips-tallas"></div></fieldset>
     <p class="error" id="error-corte" role="alert" hidden></p>
     <button class="btn btn--primario btn--grande" type="submit">Guardar corte</button>
@@ -278,7 +278,6 @@ function vistaTaller(token) {
     <h1>Hola, ${esc(s.nombre)}</h1>
     <p class="taller__sub">${tiene.length ? 'Esto es lo que tienes en tu taller.' : 'Ahora no tienes trabajo de DJS. Cuando te envíen un corte, aparece aquí.'}</p>
     ${tiene.map(x => tarjetaTaller(s, x)).join('')}
-    <a class="enlace taller__oficina" href="#cortes">Volver a la vista de la oficina</a>
   </div>`;
 }
 
@@ -290,7 +289,7 @@ function tarjetaTaller(s, x) {
       <span class="trabajo__talla">${esc(x.talla)}</span>
       <div><h2>${esc(R.nombre)}</h2><p>${esc(x.c.color)} · talla ${esc(x.talla)}</p></div>
     </div>
-    <p class="trabajo__cifras"><b>${x.t.enviadas}</b> piezas recibidas · <b>${x.t.entregadas}</b> entregadas · faltan <b>${falta}</b></p>
+    <p class="trabajo__cifras">${x.t.recibido ? 'Recibiste' : 'Te enviamos'} <b>${x.t.enviadas}</b> piezas · <b>${x.t.entregadas}</b> entregadas · faltan <b>${falta}</b></p>
     ${x.t.recibido ? `
       <div class="contador" data-k="${k}">
         <button type="button" class="contador__btn" data-paso="-1" aria-label="Una menos">${icon('menos', 28)}</button>
@@ -336,7 +335,7 @@ function render() {
   document.title = (esTaller ? 'DJS · Mi taller' : 'DJS Satélites');
 }
 let a11yFoco = false;
-addEventListener('hashchange', () => { a11yFoco = true; scrollTo(0, 0); render(); });
+addEventListener('hashchange', () => { a11yFoco = true; anterior = null; $('#toast').hidden = true; scrollTo(0, 0); render(); });
 
 /* ---------- Formulario nuevo corte ---------- */
 function prepararForm() {
@@ -354,14 +353,14 @@ function prepararForm() {
     const porTalla = parseInt(f.porTalla.value, 10);
     const tallas = [...f.querySelectorAll('[name=tallas]:checked')].map(i => i.value);
     const err = $('#error-corte');
-    if (!porTalla || porTalla < 1) { err.textContent = 'Escribe cuántas piezas se cortaron por talla.'; err.hidden = false; f.porTalla.focus(); return; }
+    if (!porTalla || porTalla < 1 || porTalla > 999) { err.textContent = 'Escribe cuántas piezas se cortaron por talla (de 1 a 999).'; err.hidden = false; f.porTalla.focus(); return; }
     if (!tallas.length) { err.textContent = 'Marca al menos una talla.'; err.hidden = false; return; }
     const id = 'c' + Date.now().toString(36);
     cambiar(st => {
       st.cortes.unshift({ id, refId: selRef.value, color: selColor.value, porTalla, fecha: Date.now(), tallas: Object.fromEntries(tallas.map(t => [t, { etapa: 'bodega', satId: null, enviadas: 0, entregadas: 0, recibido: false }])) });
     });
     location.hash = 'corte-' + id;
-    toast(`Corte guardado: ${tallas.length} tallas de ${porTalla} piezas`, true);
+    setTimeout(() => toast(`Corte guardado: ${tallas.length} tallas de ${porTalla} piezas`), 0);
   });
 }
 
@@ -398,18 +397,18 @@ async function pintarMapa() {
   L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
     maxZoom: 18, attribution: '&copy; OpenStreetMap &copy; CARTO'
   }).addTo(mapa);
-  const pin = (cls, txt) => L.divIcon({ className: '', html: `<span class="pin ${cls}">${txt}</span>`, iconSize: [40, 40], iconAnchor: [20, 20] });
+  const pin = (cls, txt) => L.divIcon({ className: '', html: `<span class="mpin ${cls}">${txt}</span>`, iconSize: [40, 40], iconAnchor: [20, 20] });
   const lineas = [];
   S.satelites.forEach(s => {
     const tiene = tallasDe(s.id);
     lineas.push(L.polyline([[BODEGA.lat, BODEGA.lng], [s.lat, s.lng]], { color: tiene.length ? '#13254A' : '#9AA3B5', weight: tiene.length ? 2 : 1, dashArray: tiene.length ? null : '4 6', opacity: .7 }).addTo(mapa));
     const html = `<strong>${esc(s.nombre)}</strong><br>${esc(s.barrio)}<br>${tiene.length ? tiene.map(x => `${esc(ref(x.c.refId).nombre)} talla ${esc(x.talla)}: ${x.t.enviadas - x.t.entregadas} piezas`).join('<br>') : 'Libre'}<br><a href="#satelite-${s.id}">Ver satélite</a>`;
-    L.marker([s.lat, s.lng], { icon: pin(tiene.length ? 'pin--activo' : 'pin--libre', esc(s.nombre[0])), title: s.nombre }).addTo(mapa).bindPopup(html);
+    L.marker([s.lat, s.lng], { icon: pin(tiene.length ? 'mpin--activo' : 'mpin--libre', esc(s.nombre[0])), title: s.nombre }).addTo(mapa).bindPopup(html);
   });
   const enTinto = []; S.cortes.forEach(c => Object.entries(c.tallas).forEach(([t, x]) => { if (x.etapa === 'tintoreria') enTinto.push(`${esc(ref(c.refId).nombre)} talla ${esc(t)}`); }));
   L.polyline([[BODEGA.lat, BODEGA.lng], [TINTORERIA.lat, TINTORERIA.lng]], { color: '#B87A0E', weight: enTinto.length ? 2 : 1, opacity: .7 }).addTo(mapa);
-  L.marker([TINTORERIA.lat, TINTORERIA.lng], { icon: pin('pin--tinto', 'T'), title: 'Tintorería' }).addTo(mapa).bindPopup(`<strong>Tintorería</strong><br>${esc(TINTORERIA.barrio)}<br>${enTinto.join('<br>') || 'Sin prendas ahora'}`);
-  L.marker([BODEGA.lat, BODEGA.lng], { icon: pin('pin--bodega', 'DJS'), title: 'Bodega DJS', zIndexOffset: 1000 }).addTo(mapa).bindPopup(`<strong>Bodega DJS</strong><br>${esc(BODEGA.barrio)}`);
+  L.marker([TINTORERIA.lat, TINTORERIA.lng], { icon: pin('mpin--tinto', 'T'), title: 'Tintorería' }).addTo(mapa).bindPopup(`<strong>Tintorería</strong><br>${esc(TINTORERIA.barrio)}<br>${enTinto.join('<br>') || 'Sin prendas ahora'}`);
+  L.marker([BODEGA.lat, BODEGA.lng], { icon: pin('mpin--bodega', 'DJS'), title: 'Bodega DJS', zIndexOffset: 1000 }).addTo(mapa).bindPopup(`<strong>Bodega DJS</strong><br>${esc(BODEGA.barrio)}`);
   const todos = [[BODEGA.lat, BODEGA.lng], [TINTORERIA.lat, TINTORERIA.lng], ...S.satelites.map(s => [s.lat, s.lng])];
   mapa.fitBounds(todos, { padding: [36, 36] });
 }
@@ -476,7 +475,7 @@ function dialogoProblema(cId, talla, satId) {
     <label class="campo"><span>Cuéntanos (opcional)</span><textarea name="nota" rows="2" maxlength="200"></textarea></label>
     <div class="dialogo__acciones"><button class="btn btn--quieto" value="cancelar" formnovalidate>Cancelar</button><button class="btn btn--primario">Avisar a la oficina</button></div>`,
     (fd) => {
-      cambiar(st => { (st.alertas ||= []).push({ fecha: Date.now(), corteId: cId, talla, satId, tipo: fd.get('tipo'), nota: (fd.get('nota') || '').trim(), resuelta: false }); }, 'Listo, la oficina ya vio tu aviso');
+      cambiar(st => { (st.alertas ||= []).push({ fecha: Date.now(), corteId: cId, talla, satId, tipo: fd.get('tipo'), nota: (fd.get('nota') || '').trim(), resuelta: false }); }, 'Tu aviso llegó a la oficina');
     });
 }
 
